@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Unified administrative portal for daily slot attendance, staff achievements, and Excel-backed official forms">
+  <title>البوابة الإدارية الموحدة — الدوام والإنجاز اليومي والنماذج</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Top Navigation Bar -->
+  <header class="navbar no-print">
+    <div class="nav-container">
+      <div class="brand" onclick="switchMainView('staff')" style="cursor:pointer" role="button" tabindex="0">
+        <div class="brand-icon" aria-hidden="true">
+          <img src="favicon.svg" alt="" width="30" height="30">
+        </div>
+        <div class="brand-text">
+          <h1>البوابة الإدارية الموحدة</h1>
+          <span class="sub"><span id="orgNameLabel">Your Organization</span> • جدول الدوام • الإنجاز اليومي • النماذج الرسمية</span>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="التنقل الرئيسي">
+        <button id="navStaffBtn" class="tab-btn active" onclick="switchMainView('staff')">
+          <span class="icon">👤</span> بوابة الموظفين
+        </button>
+        <button id="navAdminBtn" class="tab-btn" onclick="switchMainView('admin')">
+          <span class="icon">🛡️</span> لوحة المشرف والإدارة
+        </button>
+      </nav>
+
+      <div class="nav-actions">
+        <button class="btn btn-outline small" onclick="openQrModal()" title="فتح البوابة من الموبايل عبر الشبكة المحلية">
+          <span>📱</span> من الموبايل
+        </button>
+        <button id="themeToggleBtn" class="btn btn-icon" onclick="toggleTheme()" title="تبديل المظهر" aria-label="تبديل المظهر">
+          🌙
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="main-content">
+
+    <!-- =================================================================== -->
+    <!-- VIEW 1: STAFF PORTAL (Daily Achievements + Staff Forms)             -->
+    <!-- =================================================================== -->
+    <section id="staffView" class="view-section active">
+      <div class="container-wide">
+
+        <!-- Staff Sub-Navigation -->
+        <div class="portal-subnav no-print">
+          <div class="subnav-left">
+            <button class="subtab-btn staff-subtab active" data-tab="daily-ach" onclick="switchStaffSubTab('daily-ach')">
+              <span>📝</span> تسجيل الإنجاز اليومي والمهام
+            </button>
+            <button class="subtab-btn staff-subtab" data-tab="staff-forms" onclick="switchStaffSubTab('staff-forms')">
+              <span>📂</span> النماذج التشغيلية (التخطيط • التقييم • قوائم التحقق)
+            </button>
+          </div>
+          <div class="subnav-right">
+            <span id="workScheduleBadge" class="badge badge-primary">نظام الفترات اليومية • متابعة فورية</span>
+          </div>
+        </div>
+
+        <!-- STAFF SUB-TAB 1: Daily Achievement & Tasks -->
+        <div id="staffTabDailyAch" class="staff-subcontent active">
+          <div class="container-narrow">
+
+            <!-- Staff & Date Selector Banner -->
+            <div class="card selector-card">
+              <div class="form-grid-2">
+                <div class="form-group" style="margin-bottom:0">
+                  <label for="staffSelect">اسم الموظف <span class="req">*</span></label>
+                  <select id="staffSelect" class="form-control big" onchange="onStaffChanged()">
+                    <option value="">-- اختر اسمك من القائمة --</option>
+                  </select>
+                </div>
+                <div class="form-group" style="margin-bottom:0">
+                  <label for="staffDate">تاريخ اليوم <span class="req">*</span></label>
+                  <input type="date" id="staffDate" class="form-control big" onchange="onStaffDateChanged()">
+                </div>
+              </div>
+              <div id="staffGreeting" class="greeting-banner hidden"></div>
+              <div id="staffSlotsReadonlyBanner" class="slots-readonly-banner hidden"></div>
+            </div>
+
+            <!-- Daily Achievement Card -->
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">
+                  <span class="c-icon">📝</span>
+                  <h3>جدول الإنجاز اليومي والمهام</h3>
+                </div>
+                <span class="badge badge-secondary">يُعبّأ من قِبل الموظف</span>
+              </div>
+              <div class="card-body">
+
+                <!-- 1. Daily Achievement Items -->
+                <div class="form-group ach-items-card-box">
+                  <div class="ach-items-head">
+                    <div>
+                      <label style="font-weight: 800; font-size: 15px; margin-bottom: 2px;">
+                        📝 بنود الإنجاز العام لليوم <span class="req">*</span>
+                      </label>
+                      <span class="hint" style="display:block;">أدخل ما قمت بإنجازه اليوم مع تحديد عدد الساعات أمام كل بند</span>
+                    </div>
+                    <div class="ach-head-actions">
+                      <span id="achTotalHoursBadge" class="badge badge-primary">الإجمالي: 0 س</span>
+                      <button type="button" class="btn btn-secondary small" onclick="addAchItemRow()">
+                        <span>➕</span> إضافة إنجاز
+                      </button>
+                    </div>
+                  </div>
+
+                  <div id="achItemsContainer" class="ach-items-container" style="margin-top: 10px;">
+                    <!-- Dynamically injected achievement items -->
+                  </div>
+
+                  <input type="hidden" id="achHours" value="0">
+                </div>
+
+                <!-- 2. Detailed Task Breakdown -->
+                <div class="form-group">
+                  <div class="tasks-head">
+                    <div>
+                      <label style="margin-bottom:0">بنود ومهام اليوم التفصيلية وحالاتها</label>
+                      <span class="hint" style="display:block">متابعة حالة كل مهمة (مكتمل / قيد التنفيذ / معلق)</span>
+                    </div>
+                    <div style="display:flex; gap:6px; align-items:center; flex-wrap: wrap;">
+                      <button type="button" class="btn btn-secondary small" onclick="addTaskRow()">
+                        <span>➕</span> إضافة مهمة
+                      </button>
+                    </div>
+                  </div>
+                  <div id="tasksContainer" class="tasks-container">
+                    <!-- Task items injected here -->
+                  </div>
+                </div>
+
+                <!-- 3. Progress Slider -->
+                <div class="form-group">
+                  <div class="slider-head">
+                    <label for="achProgress" style="margin:0">نسبة إنجاز خطة اليوم المقدرة:</label>
+                    <span id="progressValBadge" class="progress-val">100%</span>
+                  </div>
+                  <input type="range" id="achProgress" min="0" max="100" step="5" value="100" class="range-slider" oninput="onProgressSlider(this.value)">
+                </div>
+
+                <!-- 4. Challenges / Notes -->
+                <div class="form-group">
+                  <label for="achChallenges">
+                    الصعوبات أو المعوقات والملاحظات الإضافية (اختياري)
+                    <span class="hint">أي معوقات واجهتك، أو موارد واحتياجات مطلوبة لليوم التالي</span>
+                  </label>
+                  <textarea id="achChallenges" rows="2" class="form-control" placeholder="أي تحديات تشغيلية أو ملاحظات للإدارة والمشرف..."></textarea>
+                </div>
+
+                <!-- Submit Action -->
+                <div class="submit-actions">
+                  <button id="saveStaffAchBtn" class="btn btn-primary big btn-block" onclick="saveStaffAchievementOnly()">
+                    <span>💾</span> حفظ الإنجاز اليومي والمهام
+                  </button>
+                  <p class="autosave-notice">يتم حفظ مسودة تلقائياً في المتصفح لضمان عدم ضياع ما تكتبه.</p>
+                </div>
+
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- STAFF SUB-TAB 2: Operational Forms -->
+        <div id="staffTabStaffForms" class="staff-subcontent">
+          <div id="staffFormsGridWrap">
+            <div class="hero-banner card">
+              <div>
+                <h2>📂 النماذج الإدارية والتشغيلية للموظفين</h2>
+                <p class="muted">اختر النموذج المطلوب، قم بتعبئته، واضغط <strong>«حفظ وتنزيل Excel»</strong> لتنزيل ملف الإكسل المنسق وحفظ نسخة لدى الإدارة تلقائياً.</p>
+              </div>
+            </div>
+            <div id="staffFormsCards" class="forms-cards-grid"></div>
+          </div>
+          <div id="staffFormRunner" class="hidden"></div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 2: ADMIN & SUPERVISOR PORTAL                                   -->
+    <!-- =================================================================== -->
+    <section id="adminView" class="view-section">
+      <div class="container-wide">
+
+        <!-- Admin Auth Gate -->
+        <div id="adminLoginGate" class="admin-login-box card hidden">
+          <div class="lock-icon">🔒</div>
+          <h2>دخول المشرف والإدارة</h2>
+          <p class="muted">يرجى إدخال كلمة المرور للوصول إلى جدول الدوام، نماذج الإشراف، والأرشيف</p>
+          <form onsubmit="handleAdminLogin(event)" class="login-form">
+            <div class="form-group">
+              <input type="password" id="adminPasswordInput" class="form-control big" placeholder="كلمة المرور (الافتراضية: 1234)" autocomplete="current-password">
+            </div>
+            <button type="submit" class="btn btn-primary big btn-block">دخول اللوحة</button>
+          </form>
+        </div>
+
+        <!-- Admin Content -->
+        <div id="adminContent" class="admin-panel hidden">
+
+          <!-- Default Password Warning Banner -->
+          <div id="defaultPwWarning" class="alert-banner warn hidden no-print">
+            <span>⚠️ كلمة المرور لا تزال الافتراضية (<strong>1234</strong>). يُنصح بتغييرها من الإعدادات لحماية البيانات.</span>
+            <button class="btn btn-outline small" onclick="switchAdminTab('settings')">تغيير كلمة المرور</button>
+          </div>
+
+          <!-- Admin Sub-Navigation Tabs -->
+          <div class="portal-subnav no-print">
+            <div class="subnav-left">
+              <button class="subtab-btn admin-subtab active" data-sub="sched" onclick="switchAdminTab('sched')">
+                <span>📅</span> جدول فترات الدوام الشهري
+              </button>
+              <button class="subtab-btn admin-subtab" data-sub="ach" onclick="switchAdminTab('ach')">
+                <span>📝</span> سجل الإنجازات اليومية
+              </button>
+              <button class="subtab-btn admin-subtab" data-sub="sup-forms" onclick="switchAdminTab('sup-forms')">
+                <span>📋</span> نماذج المشرف والإدارة
+              </button>
+              <button class="subtab-btn admin-subtab" data-sub="archive" onclick="switchAdminTab('archive')">
+                <span>🗂️</span> أرشيف النماذج وتصدير Excel
+              </button>
+              <button class="subtab-btn admin-subtab" data-sub="settings" onclick="switchAdminTab('settings')">
+                <span>⚙️</span> الإعدادات والأسماء
+              </button>
+            </div>
+            <div class="subnav-right">
+              <button class="btn btn-outline small" onclick="handleAdminLogout()">خروج 🚪</button>
+            </div>
+          </div>
+
+          <!-- ADMIN TAB 1: Monthly Slot Attendance Schedule -->
+          <div id="subTabSched" class="subtab-content active">
+
+            <div class="card toolbar-card">
+              <div class="toolbar-grid">
+                <div class="tb-item">
+                  <label for="adminMonthPicker">الشهر المحدد:</label>
+                  <div class="month-selector">
+                    <button class="btn btn-icon" onclick="changeAdminMonth(-1)" title="الشهر السابق">◀</button>
+                    <input type="month" id="adminMonthPicker" class="form-control" onchange="loadAdminSchedule()">
+                    <button class="btn btn-icon" onclick="changeAdminMonth(1)" title="الشهر التالي">▶</button>
+                  </div>
+                </div>
+
+                <div class="tb-item flex-grow">
+                  <label for="adminDaySelect">يوم العمل المحدد:</label>
+                  <div class="day-selector-wrap">
+                    <button class="btn btn-outline" id="prevDayBtn" onclick="stepAdminDay(-1)">◀ اليوم السابق</button>
+                    <select id="adminDaySelect" class="form-control" onchange="onAdminDayChanged()"></select>
+                    <button class="btn btn-outline" id="nextDayBtn" onclick="stepAdminDay(1)">اليوم التالي ▶</button>
+                  </div>
+                </div>
+
+                <div class="tb-item actions" style="display:flex;gap:8px;flex-wrap:wrap">
+                  <button class="btn btn-primary" onclick="saveAdminDayAttendance()">
+                    <span>💾</span> حفظ جدول اليوم
+                  </button>
+                  <button class="btn btn-secondary" onclick="downloadMonthlyScheduleExcel()">
+                    <span>📥</span> تنزيل Excel الشهر
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Daily Slot Matrix Table -->
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">
+                  <span class="c-icon">🗓️</span>
+                  <div>
+                    <h3 id="currentDayTitle">جدول فترات الدوام اليومي</h3>
+                    <span class="muted" style="font-size:12px">انقر على أزرار الفترات اليومية لتفعيلها ✓ أو إلغائها، وسيتم احتساب المجموع اليومي والتراكمي تلقائياً</span>
+                  </div>
+                </div>
+                <div class="header-tools" style="display:flex;gap:8px;flex-wrap:wrap">
+                  <button class="btn btn-outline small" onclick="markAllStaffAllSlots(true)">✓ تحديد جميع الفترات للكل</button>
+                  <button class="btn btn-outline small" onclick="markAllStaffAllSlots(false)">مسح الكل</button>
+                  <button class="btn btn-secondary small" onclick="openStaffNamesModal()">✏️ تعديل قائمة الأسماء</button>
+                </div>
+              </div>
+              <div class="card-body no-pad">
+                <div class="table-responsive">
+                  <table class="data-table slots-table" id="dayAttendanceTable">
+                    <thead>
+                      <tr>
+                        <th style="min-width: 165px;">اسم الموظف</th>
+                        <th style="min-width: 390px; text-align:center;">
+                          <span id="slotsColTitle">الفترات اليومية</span>
+                          <div id="slotsSubhead" class="slots-subhead"></div>
+                        </th>
+                        <th style="min-width: 95px; text-align:center;">إجراء سريع</th>
+                        <th style="min-width: 105px; text-align:center;">مجموع اليوم</th>
+                        <th style="min-width: 115px;">الحالة</th>
+                        <th style="min-width: 150px;">ملاحظة</th>
+                      </tr>
+                    </thead>
+                    <tbody id="dayAttendanceTbody"></tbody>
+                  </table>
+                </div>
+              </div>
+              <div class="card-footer-bar">
+                <span id="daySummaryStats" class="muted"></span>
+                <button class="btn btn-primary" onclick="saveAdminDayAttendance()">
+                  <span>💾</span> حفظ جدول اليوم
+                </button>
+              </div>
+            </div>
+
+            <!-- Monthly Cumulative Totals -->
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">
+                  <span class="c-icon">📈</span>
+                  <h3>مجموع الفترات التراكمي وأيام الدوام للشهر</h3>
+                </div>
+                <span class="badge badge-success" id="monthTotalsBadge"></span>
+              </div>
+              <div class="card-body">
+                <div id="monthTotalsContainer" class="totals-chips-grid"></div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- ADMIN TAB 2: Daily Achievements Log -->
+          <div id="subTabAch" class="subtab-content">
+            <div class="card toolbar-card no-print">
+              <div class="toolbar-grid">
+                <div class="tb-item">
+                  <label for="achFilterDate">فلترة بالتاريخ:</label>
+                  <input type="date" id="achFilterDate" class="form-control" onchange="loadAdminAchievements()">
+                </div>
+                <div class="tb-item">
+                  <label for="achFilterStaff">فلترة بالموظف:</label>
+                  <select id="achFilterStaff" class="form-control" onchange="loadAdminAchievements()">
+                    <option value="all">كل الموظفين</option>
+                  </select>
+                </div>
+                <div class="tb-item actions" style="display:flex;gap:8px;flex-wrap:wrap">
+                  <button class="btn btn-outline" onclick="clearAchFilters()">عرض كل الشهر</button>
+                  <button class="btn btn-secondary" onclick="window.print()">🖨️ طباعة تقرير الإنجاز A4</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Print Only Official Header -->
+            <div class="print-only-header">
+              <h2 id="printHeaderTitle">تقرير الدوام والإنجاز اليومي</h2>
+              <p id="printHeaderSub"></p>
+            </div>
+
+            <div id="achievementsListContainer" class="ach-list-grid"></div>
+          </div>
+
+          <!-- ADMIN TAB 3: Supervisor & Admin Forms -->
+          <div id="subTabSupForms" class="subtab-content">
+            <div id="supFormsGridWrap">
+              <div class="hero-banner card">
+                <div>
+                  <h2>📋 نماذج المشرف والإدارة</h2>
+                  <p class="muted">اختر أي نموذج إشرافي لتعبئته وتنزيله كملف Excel بنفس تنسيق القوالب المعتمدة، مع حفظه في الأرشيف تلقائياً.</p>
+                </div>
+              </div>
+              <div id="supFormsCards" class="forms-cards-grid"></div>
+            </div>
+            <div id="supFormRunner" class="hidden"></div>
+          </div>
+
+          <!-- ADMIN TAB 4: Archive & Excel Exports -->
+          <div id="subTabArchive" class="subtab-content">
+
+            <div class="export-grid" style="margin-bottom: 24px;">
+              <div class="card export-card">
+                <div class="export-icon">📊</div>
+                <h3>تصدير ملف Excel الشهري (الفترات + الإنجاز اليومي)</h3>
+                <p class="muted">ينشئ ملف Excel رسمي باللغة العربية (RTL) يضم 3 أوراق عمل متكاملة:</p>
+                <ul class="feature-bullets">
+                  <li><strong>الورقة 1:</strong> ملخص جدول فترات الدوام الشهري ومجموع الفترات وأيام الحضور لكل موظف.</li>
+                  <li><strong>الورقة 2:</strong> التفصيل اليومي للفترات المنفذة بعلامة ✓ مع الحالة والملاحظات.</li>
+                  <li><strong>الورقة 3:</strong> سجل الإنجازات اليومية والمهام التفصيلية ونسب الإنجاز.</li>
+                </ul>
+                <div class="export-inline-controls">
+                  <input type="month" id="exportMonthPicker" class="form-control">
+                  <button class="btn btn-primary" onclick="downloadExcelFromArchive()">
+                    <span>📥</span> تنزيل Excel الشهر
+                  </button>
+                </div>
+              </div>
+
+              <div class="card export-card">
+                <div class="export-icon">🖨️</div>
+                <h3>طباعة تقرير الدوام والإنجاز اليومي (A4)</h3>
+                <p class="muted">معاينة وطباعة تقرير رسمي مخصص لورق A4 يشمل فترات الدوام وإنجازات الموظفين لليوم المحدد.</p>
+                <div class="export-inline-controls" style="margin-top:auto">
+                  <input type="date" id="printDatePicker" class="form-control">
+                  <button class="btn btn-secondary" onclick="printSelectedDate()">
+                    <span>🖨️</span> معاينة وطباعة A4
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Submissions Archive Card -->
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">
+                  <span class="c-icon">🗂️</span>
+                  <h3>أرشيف جميع النماذج الإدارية المعبأة</h3>
+                </div>
+                <button class="btn btn-outline small" onclick="loadArchiveSubmissions()">🔄 تحديث القائمة</button>
+              </div>
+              <div class="card-body">
+                <div id="archiveStatsBox" class="stats-grid"></div>
+
+                <div class="archive-filters-bar">
+                  <select id="archiveFormSelect" class="form-control" style="max-width:260px" onchange="onArchiveFilterChange()">
+                    <option value="">كل النماذج الإدارية</option>
+                  </select>
+                  <input type="text" id="archiveSearchInput" class="form-control" placeholder="🔍 بحث بالاسم أو العنوان أو التفاصيل..." oninput="onArchiveSearchInput()">
+                </div>
+
+                <div class="table-responsive">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th style="width:60px">#</th>
+                        <th>النموذج</th>
+                        <th>الاسم</th>
+                        <th>التفاصيل / الملخص</th>
+                        <th>آخر تعديل</th>
+                        <th style="text-align:left">الإجراءات</th>
+                      </tr>
+                    </thead>
+                    <tbody id="archiveTableTbody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- ADMIN TAB 5: Settings, Organization Name, Staff & QR -->
+          <div id="subTabSettings" class="subtab-content">
+            <div class="card qr-admin-card" id="adminQrCard"></div>
+
+            <div class="form-grid-2">
+
+              <!-- Fixed Staff Names Card -->
+              <div class="card">
+                <div class="card-header">
+                  <div class="card-title">
+                    <span class="c-icon">👥</span>
+                    <h3>قائمة الموظفين الثابتة</h3>
+                  </div>
+                </div>
+                <div class="card-body">
+                  <p class="muted" style="margin-bottom:12px">تظهر هذه الأسماء في جدول الدوام الشهري وفي قائمة اختيار الاسم ببوابة الموظفين:</p>
+                  <div id="settingsNamesList" class="settings-names-list"></div>
+                  <div class="add-name-row">
+                    <input type="text" id="newStaffNameInput" class="form-control" placeholder="أضف اسم موظف جديد..." onkeydown="if(event.key==='Enter'){event.preventDefault();addStaffNameFromSettings();}">
+                    <button class="btn btn-secondary" type="button" onclick="addStaffNameFromSettings()">إضافة ➕</button>
+                  </div>
+                  <button class="btn btn-primary" style="margin-top: 15px; width:100%" onclick="saveStaffNamesSettings()">💾 حفظ قائمة الأسماء</button>
+                </div>
+              </div>
+
+              <!-- Organization, Off-Days & Password Settings -->
+              <div class="card">
+                <div class="card-header">
+                  <div class="card-title">
+                    <span class="c-icon">🔐</span>
+                    <h3>إعدادات المؤسسة والعطلة وكلمة المرور</h3>
+                  </div>
+                </div>
+                <div class="card-body">
+                  <div class="form-group">
+                    <label for="orgNameInput">اسم المؤسسة / القسم (يظهر في العنوان وتقارير Excel):</label>
+                    <div class="add-name-row">
+                      <input type="text" id="orgNameInput" class="form-control" placeholder="مثال: Acme Operations">
+                      <button class="btn btn-primary" type="button" onclick="saveOrgNameSettings()">حفظ</button>
+                    </div>
+                  </div>
+
+                  <hr class="sep">
+
+                  <div class="form-group">
+                    <label>أيام العطلة الأسبوعية (الافتراضي: الجمعة والسبت):</label>
+                    <p class="muted" style="font-size:12px;margin-bottom:8px">الأيام المحددة باللون الأزرق تُعتبر أيام عطلة وتُستثنى من جدول الدوام الرسمي:</p>
+                    <div id="offDaysChips" class="chips-selector"></div>
+                  </div>
+
+                  <hr class="sep">
+
+                  <h4 style="margin-bottom:12px">🔑 تغيير كلمة مرور المشرف والإدارة</h4>
+                  <div class="form-group">
+                    <label for="curPasswordInput">كلمة المرور الحالية:</label>
+                    <input type="password" id="curPasswordInput" class="form-control" placeholder="كلمة المرور الحالية">
+                  </div>
+                  <div class="form-group">
+                    <label for="newPasswordInput">كلمة المرور الجديدة:</label>
+                    <input type="password" id="newPasswordInput" class="form-control" placeholder="كلمة المرور الجديدة (4 أحرف على الأقل)">
+                  </div>
+                  <button class="btn btn-primary" onclick="updateAdminPassword()">تحديث كلمة المرور</button>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- =================================================================== -->
+  <!-- MODALS                                                              -->
+  <!-- =================================================================== -->
+
+  <!-- QR Code Modal -->
+  <div id="qrModal" class="modal-backdrop hidden no-print" onclick="if(event.target===this)closeQrModal()">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>📱 فتح البوابة من الموبايل</h3>
+        <button class="close-btn" onclick="closeQrModal()" aria-label="إغلاق">&times;</button>
+      </div>
+      <div class="modal-body text-center">
+        <p class="muted">امسح رمز الاستجابة السريعة (QR) بكاميرا الموبايل لفتح البوابة مباشرة عبر شبكة الواي فاي:</p>
+        <div id="qrImageWrap" class="qr-wrap">
+          <img id="qrImg" src="/api/qr.svg" alt="QR Code">
+        </div>
+        <div class="url-display-box">
+          <input type="text" id="qrUrlInput" class="form-control" readonly style="direction:ltr;text-align:center;font-weight:700">
+          <button class="btn btn-primary small" onclick="copyQrUrl()">نسخ الرابط</button>
+        </div>
+        <div style="margin-top:12px">
+          <button class="btn btn-outline small" onclick="printQrPosterFromModal()">🖨️ طباعة ملصق الرمز للمكتب</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Staff Names Quick Edit Modal -->
+  <div id="staffModal" class="modal-backdrop hidden no-print" onclick="if(event.target===this)closeStaffModal()">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>👥 تعديل قائمة أسماء الموظفين</h3>
+        <button class="close-btn" onclick="closeStaffModal()" aria-label="إغلاق">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="modalNamesList" class="settings-names-list"></div>
+        <div class="add-name-row" style="margin-top: 10px;">
+          <input type="text" id="modalNewName" class="form-control" placeholder="أضف اسم موظف..." onkeydown="if(event.key==='Enter'){event.preventDefault();addModalName();}">
+          <button class="btn btn-secondary" type="button" onclick="addModalName()">إضافة ➕</button>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeStaffModal()">إلغاء</button>
+        <button class="btn btn-primary" onclick="saveModalNames()">حفظ الأسماء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="toast-container no-print"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

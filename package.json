@@ -1,0 +1,23 @@
+{
+  "name": "unified-admin-portal",
+  "version": "2.0.0",
+  "description": "Self-hosted unified operations portal combining configurable daily slot attendance, itemized staff achievements, and Excel-backed official administrative forms.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node --no-warnings server.js",
+    "dev": "node --watch --no-warnings server.js",
+    "seed": "node --no-warnings scripts/seed-demo.js",
+    "reset": "node --no-warnings scripts/reset-db.js",
+    "test": "node --no-warnings tools/test-build.js"
+  },
+  "engines": {
+    "node": ">=22.5"
+  },
+  "type": "commonjs",
+  "license": "MIT",
+  "dependencies": {
+    "exceljs": "^4.4.0",
+    "express": "^5.2.1",
+    "qrcode": "^1.5.4"
+  }
+}
