@@ -46,7 +46,7 @@
 
 ### Install & run
 ```bash
-git clone https://github.com/USERNAME/unified-admin-portal.git
+git clone https://github.com/Hussam3471/unified-admin-portal.git
 cd unified-admin-portal
 npm install
 npm start
@@ -110,4 +110,4 @@ unified-admin-portal/
 
 ## Author
 
-**Hussam Orabi** — [GitHub](https://github.com/USERNAME) · [LinkedIn](LINKEDIN_URL)
+**Hussam Orabi** — [GitHub](https://github.com/Hussam3471) · [LinkedIn](https://www.linkedin.com/in/hussam-orabi-947a31197/)
